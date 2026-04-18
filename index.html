@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BAWALDRIP — Thrift | Surplus | Streetwear</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=Barlow:ital,wght@0,300;0,400;0,600;0,700;1,300&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg: #080808;
+  --surface: #111111;
+  --text: #f0ece4;
+  --muted: #555555;
+  --border: #1e1e1e;
+  --red: #FF3B30;
+  --red-dim: rgba(255,59,48,0.12);
+  --pad: clamp(20px, 5vw, 48px);
+  --nav-h: 60px;
+  --ticker-h: 34px;
+}
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+@media (pointer: fine) { body { cursor: none; } }
+
+/* ── CUSTOM CURSOR ── */
+#cursor, #cursor-label { display: none; }
+@media (pointer: fine) {
+  #cursor {
+    display: block;
+    position: fixed; top: 0; left: 0;
+    width: 14px; height: 14px;
+    background: var(--red);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%,-50%);
+    transition: width .2s, height .2s;
+    mix-blend-mode: difference;
+  }
+  #cursor.expanded { width: 80px; height: 80px; mix-blend-mode: normal; }
+  #cursor-label {
+    display: block;
+    position: fixed; top: 0; left: 0;
+    pointer-events: none;
+    z-index: 10000;
+    transform: translate(-50%,-50%);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 13px;
+    letter-spacing: 2px;
+    color: #fff;
+    opacity: 0;
+    transition: opacity .2s;
+  }
+  #cursor-label.visible { opacity: 1; }
+}
+
+/* ── NAV ── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--pad);
+  height: var(--nav-h);
+  border-bottom: 1px solid var(--border);
+  background: rgba(8,8,8,.93);
+  backdrop-filter: blur(14px);
+}
+.nav-logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 26px;
+  letter-spacing: 4px;
+  color: var(--text);
+  text-decoration: none;
+  z-index: 201;
+}
+.nav-logo span { color: var(--red); }
+.nav-links { display: flex; gap: 32px; list-style: none; }
+.nav-links a {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--muted);
+  text-decoration: none; transition: color .2s;
+}
+.nav-links a:hover { color: var(--red); }
+.nav-cta {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--bg);
+  background: var(--red); padding: 9px 20px;
+  text-decoration: none; white-space: nowrap; transition: opacity .2s;
+}
+.nav-cta:hover { opacity: .8; }
+.hamburger {
+  display: none; flex-direction: column; gap: 5px;
+  background: none; border: none; padding: 4px; z-index: 201;
+  cursor: pointer;
+}
+.hamburger span {
+  display: block; width: 24px; height: 1.5px;
+  background: var(--text); transition: transform .3s, opacity .3s;
+}
+.hamburger.open span:nth-child(1) { transform: translateY(6.5px) rotate(45deg); }
+.hamburger.open span:nth-child(2) { opacity: 0; }
+.hamburger.open span:nth-child(3) { transform: translateY(-6.5px) rotate(-45deg); }
+
+/* Mobile drawer */
+.mobile-menu {
+  position: fixed; inset: 0;
+  background: var(--bg); z-index: 199;
+  display: flex; flex-direction: column;
+  justify-content: center; align-items: center; gap: 36px;
+  opacity: 0; pointer-events: none; transition: opacity .3s;
+}
+.mobile-menu.open { opacity: 1; pointer-events: all; }
+.mobile-menu a {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 52px; letter-spacing: 3px;
+  color: var(--text); text-decoration: none; transition: color .2s;
+}
+.mobile-menu a:hover { color: var(--red); }
+.mm-cta {
+  font-family: 'DM Mono', monospace !important;
+  font-size: 13px !important; letter-spacing: 3px;
+  text-transform: uppercase; color: #fff !important;
+  background: var(--red); padding: 14px 36px;
+}
+
+@media (max-width: 768px) {
+  .nav-links, .nav-cta { display: none; }
+  .hamburger { display: flex; }
+}
+
+/* ── TICKER ── */
+.ticker-wrap {
+  position: fixed;
+  top: var(--nav-h); left: 0; right: 0;
+  z-index: 99; overflow: hidden;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg); padding: 7px 0; height: var(--ticker-h);
+}
+.ticker-inner {
+  display: flex; white-space: nowrap;
+  animation: marquee 20s linear infinite;
+}
+.ticker-item {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px; letter-spacing: 3px;
+  text-transform: uppercase; color: var(--muted); padding: 0 32px;
+}
+.ticker-item .dot { color: var(--red); margin: 0 14px; }
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+/* ── HERO ── */
+.hero {
+  min-height: 100svh;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  padding: calc(var(--nav-h) + var(--ticker-h) + 40px) var(--pad) 56px;
+  position: relative; overflow: hidden;
+}
+.hero-bg-text {
+  position: absolute; top: 50%; left: -2%;
+  transform: translateY(-50%);
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(120px, 28vw, 380px);
+  letter-spacing: -8px; color: rgba(255,59,48,.04);
+  pointer-events: none; line-height: 1;
+  white-space: nowrap; user-select: none;
+}
+.hero-eyebrow {
+  font-size: 10px; letter-spacing: 4px;
+  text-transform: uppercase; color: var(--red);
+  margin-bottom: 16px; opacity: 0;
+  animation: fadeUp .6s .2s forwards;
+}
+.hero-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(72px, 16vw, 220px);
+  line-height: .88; letter-spacing: -2px;
+  color: var(--text); margin-bottom: 32px;
+  opacity: 0; animation: fadeUp .7s .35s forwards;
+}
+.hero-title .line-2 {
+  display: block;
+  -webkit-text-stroke: 1px rgba(240,236,228,.25);
+  color: transparent;
+}
+.hero-title .red { color: var(--red); }
+.hero-bottom {
+  display: flex; align-items: flex-end;
+  justify-content: space-between; gap: 32px;
+  opacity: 0; animation: fadeUp .7s .5s forwards;
+}
+.hero-desc {
+  font-family: 'Barlow', sans-serif;
+  font-size: 15px; font-weight: 300;
+  color: var(--muted); max-width: 340px; line-height: 1.75;
+}
+.hero-stats { display: flex; gap: 36px; flex-shrink: 0; }
+.stat-num {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 44px; color: var(--text);
+  line-height: 1; display: block;
+}
+.stat-num span { color: var(--red); }
+.stat-label {
+  font-size: 9px; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--muted);
+}
+.hero-scroll-hint {
+  position: absolute; bottom: 56px; right: var(--pad);
+  display: flex; flex-direction: column;
+  align-items: center; gap: 8px;
+  color: var(--muted); font-size: 9px;
+  letter-spacing: 2px; text-transform: uppercase;
+  opacity: 0; animation: fadeUp .7s .7s forwards;
+}
+.scroll-line {
+  width: 1px; height: 56px;
+  background: linear-gradient(to bottom, var(--red), transparent);
+  animation: scrollPulse 2s infinite;
+}
+@keyframes scrollPulse { 0%,100%{opacity:.4}50%{opacity:1} }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(28px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 640px) {
+  .hero-bottom { flex-direction: column; align-items: flex-start; gap: 24px; }
+  .hero-stats { gap: 24px; }
+  .stat-num { font-size: 36px; }
+  .hero-desc { max-width: 100%; font-size: 14px; }
+  .hero-scroll-hint { display: none; }
+}
+
+/* ── SECTION BASE ── */
+section { padding: clamp(56px,10vw,100px) var(--pad); }
+.section-label {
+  font-size: 10px; letter-spacing: 4px;
+  text-transform: uppercase; color: var(--red); margin-bottom: 14px;
+}
+.section-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(40px, 7vw, 96px);
+  letter-spacing: -1px; color: var(--text);
+  line-height: 1; margin-bottom: 48px;
+}
+
+/* ── CATEGORIES ── */
+.cat-strip {
+  display: grid;
+  grid-template-columns: repeat(4,1fr);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.cat-item {
+  padding: 32px 20px;
+  border-right: 1px solid var(--border);
+  transition: background .2s;
+}
+.cat-item:last-child { border-right: none; }
+.cat-item:hover { background: var(--red-dim); }
+.cat-num { font-size: 10px; letter-spacing: 2px; color: var(--red); display: block; margin-bottom: 14px; }
+.cat-name {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(22px,3vw,32px);
+  letter-spacing: 1px; color: var(--text);
+  display: block; margin-bottom: 8px;
+}
+.cat-desc { font-size: 11px; color: var(--muted); line-height: 1.6; }
+
+@media (max-width: 768px) {
+  .cat-strip { grid-template-columns: 1fr 1fr; }
+  .cat-item:nth-child(2) { border-right: none; }
+  .cat-item:nth-child(3) { border-top: 1px solid var(--border); }
+  .cat-item:nth-child(4) { border-top: 1px solid var(--border); border-right: none; }
+}
+@media (max-width: 420px) {
+  .cat-strip { grid-template-columns: 1fr; }
+  .cat-item { border-right: none !important; border-top: 1px solid var(--border); }
+  .cat-item:first-child { border-top: none; }
+}
+
+/* ── PRODUCTS ── */
+#drops { border-top: 1px solid var(--border); }
+.products-header {
+  display: flex; justify-content: space-between;
+  align-items: flex-end; margin-bottom: 40px; gap: 16px;
+}
+.products-header .section-title { margin-bottom: 0; }
+.view-all-link {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--muted);
+  text-decoration: none; white-space: nowrap;
+  align-self: flex-end; padding-bottom: 4px;
+  border-bottom: 1px solid transparent;
+  transition: color .2s, border-color .2s;
+}
+.view-all-link:hover { color: var(--red); border-color: var(--red); }
+.products-grid {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 2px;
+}
+@media (max-width: 768px) { .products-grid { grid-template-columns: repeat(2,1fr); } }
+@media (max-width: 420px) { .products-grid { grid-template-columns: 1fr; } }
+
+.product-card {
+  position: relative; overflow: hidden;
+  aspect-ratio: 3/4; background: var(--surface);
+}
+.prod-placeholder {
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(48px,8vw,80px);
+  color: rgba(255,59,48,.06); transition: transform .5s;
+}
+.product-card:hover .prod-placeholder { transform: scale(1.04); }
+.p1{background:#131313}.p2{background:#0f0f0f}.p3{background:#141414}
+.p4{background:#111111}.p5{background:#0d0d0d}
+.product-overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(8,8,8,.92) 0%, transparent 55%);
+  display: flex; align-items: flex-end; padding: 20px;
+  opacity: 0; transition: opacity .3s;
+}
+.product-card:hover .product-overlay { opacity: 1; }
+@media (hover: none) { .product-overlay { opacity: 1; } }
+.product-tag {
+  font-size: 9px; letter-spacing: 3px;
+  text-transform: uppercase; color: var(--red);
+  display: block; margin-bottom: 4px;
+}
+.product-name {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(22px,3vw,28px);
+  letter-spacing: 1px; color: var(--text); display: block;
+}
+.product-price { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.product-badge {
+  position: absolute; top: 14px; right: 14px;
+  background: var(--red); color: #fff;
+  font-size: 9px; letter-spacing: 2px;
+  text-transform: uppercase; padding: 3px 8px;
+}
+.drop-teaser {
+  background: var(--red-dim);
+  border: 1px solid rgba(255,59,48,.15);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 14px; aspect-ratio: 3/4;
+}
+.drop-teaser-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(32px,5vw,52px);
+  color: var(--red); text-align: center; line-height: 1.05;
+}
+.drop-teaser-link {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px; letter-spacing: 3px;
+  text-transform: uppercase; color: var(--muted);
+  text-decoration: none;
+  border-bottom: 1px solid var(--muted); padding-bottom: 2px;
+}
+
+/* ── ABOUT ── */
+#about { border-top: 1px solid var(--border); }
+.about-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 64px; align-items: center;
+}
+@media (max-width: 900px) { .about-grid { grid-template-columns: 1fr; gap: 40px; } }
+
+.about-visual {
+  position: relative;
+  height: clamp(280px, 45vw, 520px);
+  background: var(--surface);
+  border: 1px solid var(--border); overflow: hidden;
+}
+.about-big-b {
+  position: absolute; bottom: -20px; right: -10px;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(120px,20vw,280px);
+  color: rgba(255,59,48,.06); line-height: 1;
+  pointer-events: none; user-select: none;
+}
+.about-tag {
+  position: absolute; top: 20px; left: 20px;
+  border: 1px solid var(--red); color: var(--red);
+  font-size: 9px; letter-spacing: 3px;
+  text-transform: uppercase; padding: 5px 12px;
+}
+.about-year {
+  position: absolute; bottom: 24px; left: 24px;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(32px,5vw,64px); color: var(--text); line-height: 1;
+}
+.about-year span { color: var(--red); }
+.about-body {
+  font-family: 'Barlow', sans-serif;
+  font-size: 16px; font-weight: 300;
+  color: rgba(240,236,228,.65); line-height: 1.85; margin-bottom: 36px;
+}
+.about-body strong { color: var(--text); font-weight: 600; }
+.about-list { list-style: none; border-top: 1px solid var(--border); }
+.about-list li {
+  display: flex; justify-content: space-between;
+  align-items: center; padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px; gap: 12px; flex-wrap: wrap;
+}
+.item-label { color: var(--muted); text-transform: uppercase; letter-spacing: 2px; font-size: 10px; flex-shrink: 0; }
+.item-val { color: var(--text); text-align: right; }
+.item-val.red { color: var(--red); }
+
+/* ── COD BANNER ── */
+.cod-banner {
+  background: var(--red);
+  padding: clamp(32px,6vw,56px) var(--pad);
+  display: flex; align-items: center;
+  justify-content: space-between; gap: 24px; flex-wrap: wrap;
+}
+.cod-text {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(28px,5vw,72px);
+  letter-spacing: -1px; color: #fff; line-height: 1;
+}
+.cod-sub {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px; letter-spacing: 2px;
+  color: rgba(255,255,255,.6); margin-top: 8px; text-transform: uppercase;
+}
+.cod-ig {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px; letter-spacing: 3px;
+  text-transform: uppercase; color: #fff;
+  text-decoration: none; border: 1px solid rgba(255,255,255,.5);
+  padding: 14px 28px; white-space: nowrap;
+  flex-shrink: 0; transition: background .2s;
+}
+.cod-ig:hover { background: rgba(255,255,255,.15); }
+@media (max-width: 560px) {
+  .cod-banner { flex-direction: column; align-items: flex-start; }
+  .cod-ig { align-self: stretch; text-align: center; }
+}
+
+/* ── BOTTOM MARQUEE ── */
+.bottom-marquee {
+  overflow: hidden;
+  border-top: 1px solid var(--border); padding: 20px 0;
+}
+.bottom-marquee-inner {
+  display: flex; white-space: nowrap;
+  animation: marquee 26s linear infinite;
+}
+.bm-item {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(26px,4.5vw,42px);
+  letter-spacing: 2px; color: var(--muted); padding: 0 32px;
+}
+.bm-item .slash { color: var(--red); margin: 0 6px; opacity: .5; }
+
+/* ── FOOTER ── */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 32px var(--pad);
+  display: flex; align-items: center;
+  justify-content: space-between; flex-wrap: wrap; gap: 20px;
+}
+.foot-logo { font-family: 'Bebas Neue', sans-serif; font-size: 26px; letter-spacing: 4px; color: var(--text); }
+.foot-logo span { color: var(--red); }
+.foot-links { display: flex; gap: 24px; list-style: none; flex-wrap: wrap; }
+.foot-links a {
+  font-size: 10px; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--muted);
+  text-decoration: none; transition: color .2s;
+}
+.foot-links a:hover { color: var(--red); }
+.foot-copy { font-size: 10px; letter-spacing: 1px; color: var(--muted); }
+@media (max-width: 560px) {
+  footer { flex-direction: column; align-items: flex-start; gap: 16px; }
+}
+
+/* ── REVEAL ── */
+.reveal { opacity: 0; transform: translateY(22px); transition: opacity .65s, transform .65s; }
+.reveal.in-view { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-label">VIEW</div>
+
+<!-- Mobile Menu -->
+<div class="mobile-menu" id="mobileMenu">
+  <a href="#drops" onclick="closeMenu()">Shop</a>
+  <a href="#about" onclick="closeMenu()">About</a>
+  <a href="https://instagram.com/bawaldrip" onclick="closeMenu()">Instagram</a>
+  <a href="https://instagram.com/bawaldrip" class="mm-cta" onclick="closeMenu()">DM to Order →</a>
+</div>
+
+<!-- Nav -->
+<nav>
+  <a href="#" class="nav-logo">BAWAL<span>.</span>DRIP</a>
+  <ul class="nav-links">
+    <li><a href="#drops">Drops</a></li>
+    <li><a href="#about">About</a></li>
+    <li><a href="https://instagram.com/bawaldrip">Instagram</a></li>
+  </ul>
+  <a href="https://instagram.com/bawaldrip" class="nav-cta">DM to Order →</a>
+  <button class="hamburger" id="hamburger" onclick="toggleMenu()" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<!-- Ticker -->
+<div class="ticker-wrap">
+  <div class="ticker-inner">
+    <span class="ticker-item">Thrift<span class="dot">◆</span>Surplus<span class="dot">◆</span>Streetwear<span class="dot">◆</span>Est. 2024<span class="dot">◆</span>500+ Items Sold<span class="dot">◆</span>COD Available<span class="dot">◆</span>Unisex<span class="dot">◆</span>Premium Curated<span class="dot">◆</span></span>
+    <span class="ticker-item">Thrift<span class="dot">◆</span>Surplus<span class="dot">◆</span>Streetwear<span class="dot">◆</span>Est. 2024<span class="dot">◆</span>500+ Items Sold<span class="dot">◆</span>COD Available<span class="dot">◆</span>Unisex<span class="dot">◆</span>Premium Curated<span class="dot">◆</span></span>
+  </div>
+</div>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-bg-text">B.</div>
+  <p class="hero-eyebrow">Est. 2024 — Mumbai &amp; Beyond</p>
+  <h1 class="hero-title">
+    BAWAL<br>
+    <span class="line-2">DRIP<span class="red">.</span></span>
+  </h1>
+  <div class="hero-bottom">
+    <p class="hero-desc">Curated thrift &amp; surplus streetwear. Each piece is hand-picked — premium feel, not retail price. Vintage aesthetics, modern edge.</p>
+    <div class="hero-stats">
+      <div>
+        <span class="stat-num">500<span>+</span></span>
+        <span class="stat-label">Items Sold</span>
+      </div>
+      <div>
+        <span class="stat-num">2<span>K+</span></span>
+        <span class="stat-label">Followers</span>
+      </div>
+      <div>
+        <span class="stat-num">209</span>
+        <span class="stat-label">Posts</span>
+      </div>
+    </div>
+  </div>
+  <div class="hero-scroll-hint">
+    <span>Scroll</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- Categories -->
+<div class="cat-strip reveal">
+  <div class="cat-item">
+    <span class="cat-num">01</span>
+    <span class="cat-name">Tops</span>
+    <span class="cat-desc">Vintage tees, surplus overshirts, rare graphic pieces.</span>
+  </div>
+  <div class="cat-item">
+    <span class="cat-num">02</span>
+    <span class="cat-name">Bottoms</span>
+    <span class="cat-desc">Wide-leg jeans, cargo trousers, street-ready cuts.</span>
+  </div>
+  <div class="cat-item">
+    <span class="cat-num">03</span>
+    <span class="cat-name">Accessories</span>
+    <span class="cat-desc">Rings, chains, statement jewellery — finish the fit.</span>
+  </div>
+  <div class="cat-item">
+    <span class="cat-num">04</span>
+    <span class="cat-name">Surplus</span>
+    <span class="cat-desc">Military-grade finds, workwear relics, hard-to-source gems.</span>
+  </div>
+</div>
+
+<!-- Products -->
+<section id="drops">
+  <div class="products-header reveal">
+    <div>
+      <p class="section-label">Latest Drops</p>
+      <h2 class="section-title">Current<br>Inventory</h2>
+    </div>
+    <a href="https://instagram.com/bawaldrip" class="view-all-link">View All on IG →</a>
+  </div>
+  <div class="products-grid reveal">
+
+    <div class="product-card" data-hover="view">
+      <div class="prod-placeholder p1">B.</div>
+      <div class="product-badge">Available</div>
+      <div class="product-overlay">
+        <div><span class="product-tag">Accessories</span>
+        <span class="product-name">Silver Ring Set</span>
+        <p class="product-price">Skull &amp; Signet Styles — DM for price</p></div>
+      </div>
+    </div>
+
+    <div class="product-card" data-hover="view">
+      <div class="prod-placeholder p2">N.</div>
+      <div class="product-badge">Hot</div>
+      <div class="product-overlay">
+        <div><span class="product-tag">Vintage Tee</span>
+        <span class="product-name">NYPD Tee '90s</span>
+        <p class="product-price">Rare Surplus Find — DM to grab</p></div>
+      </div>
+    </div>
+
+    <div class="product-card" data-hover="view">
+      <div class="prod-placeholder p3">M.</div>
+      <div class="product-overlay">
+        <div><span class="product-tag">Surplus Shirt</span>
+        <span class="product-name">Mil. Overshirt</span>
+        <p class="product-price">Olive Utility — DM for size</p></div>
+      </div>
+    </div>
+
+    <div class="product-card" data-hover="view">
+      <div class="prod-placeholder p4">W.</div>
+      <div class="product-badge">2 Left</div>
+      <div class="product-overlay">
+        <div><span class="product-tag">Bottoms</span>
+        <span class="product-name">Baggy Jeans</span>
+        <p class="product-price">Washed Grey — Wide Leg</p></div>
+      </div>
+    </div>
+
+    <div class="product-card" data-hover="view">
+      <div class="prod-placeholder p5">D.</div>
+      <div class="product-badge">1 Left</div>
+      <div class="product-overlay">
+        <div><span class="product-tag">Bottoms</span>
+        <span class="product-name">Black Denims</span>
+        <p class="product-price">Contrast Stitch — XL Fit</p></div>
+      </div>
+    </div>
+
+    <div class="drop-teaser" data-hover="view">
+      <div class="drop-teaser-title">New Drop<br>Coming</div>
+      <a href="https://instagram.com/bawaldrip" class="drop-teaser-link">Follow for updates</a>
+    </div>
+
+  </div>
+</section>
+
+<!-- About -->
+<section id="about">
+  <div class="about-grid reveal">
+    <div class="about-visual">
+      <div class="about-big-b">B.</div>
+      <div class="about-tag">EST. 2024</div>
+      <div class="about-year">BAWAL<br><span>DRIP</span></div>
+    </div>
+    <div>
+      <p class="section-label">The Brand</p>
+      <h2 class="section-title">Not Your<br>Average<br>Thrift<span style="color:var(--red)">.</span></h2>
+      <p class="about-body">
+        BawalDrip is built for people who <strong>refuse to dress like everyone else</strong>. We source the rarest thrift and surplus pieces — vintage Americana, military-surplus gems, Y2K grails — so you don't have to sift through endless racks.<br><br>
+        Every item is hand-curated. <strong>500+ pieces moved</strong> and counting, shipped with care across India. No middlemen, no retail markup. Just heat.
+      </p>
+      <ul class="about-list">
+        <li><span class="item-label">Shipping</span><span class="item-val">Pan-India COD Available</span></li>
+        <li><span class="item-label">Returns</span><span class="item-val red">No Returns — All Sales Final</span></li>
+        <li><span class="item-label">How to Buy</span><span class="item-val">DM on Instagram</span></li>
+        <li><span class="item-label">Category</span><span class="item-val">Thrift | Surplus | Streetwear</span></li>
+        <li><span class="item-label">Founded</span><span class="item-val">2024</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- COD Banner -->
+<div class="cod-banner reveal">
+  <div>
+    <div class="cod-text">COD AVAILABLE.<br>INDIA-WIDE.</div>
+    <div class="cod-sub">Cash on Delivery — No Prepayment Needed</div>
+  </div>
+  <a href="https://instagram.com/bawaldrip" class="cod-ig">DM to Order on IG ↗</a>
+</div>
+
+<!-- Bottom Marquee -->
+<div class="bottom-marquee">
+  <div class="bottom-marquee-inner">
+    <span class="bm-item">Thrift<span class="slash">/</span></span>
+    <span class="bm-item">Surplus<span class="slash">/</span></span>
+    <span class="bm-item">Streetwear<span class="slash">/</span></span>
+    <span class="bm-item">Vintage<span class="slash">/</span></span>
+    <span class="bm-item">Curated<span class="slash">/</span></span>
+    <span class="bm-item">Bawaldrip<span class="slash">/</span></span>
+    <span class="bm-item">Est. 2024<span class="slash">/</span></span>
+    <span class="bm-item">COD Available<span class="slash">/</span></span>
+    <span class="bm-item">Thrift<span class="slash">/</span></span>
+    <span class="bm-item">Surplus<span class="slash">/</span></span>
+    <span class="bm-item">Streetwear<span class="slash">/</span></span>
+    <span class="bm-item">Vintage<span class="slash">/</span></span>
+    <span class="bm-item">Curated<span class="slash">/</span></span>
+    <span class="bm-item">Bawaldrip<span class="slash">/</span></span>
+    <span class="bm-item">Est. 2024<span class="slash">/</span></span>
+    <span class="bm-item">COD Available<span class="slash">/</span></span>
+  </div>
+</div>
+
+<!-- Footer -->
+<footer>
+  <div class="foot-logo">BAWAL<span>.</span>DRIP</div>
+  <ul class="foot-links">
+    <li><a href="#drops">Shop</a></li>
+    <li><a href="#about">About</a></li>
+    <li><a href="https://instagram.com/bawaldrip">@bawaldrip</a></li>
+  </ul>
+  <p class="foot-copy">© 2024 BawalDrip — All Rights Reserved</p>
+</footer>
+
+<script>
+/* Hamburger */
+const ham = document.getElementById('hamburger');
+const menu = document.getElementById('mobileMenu');
+let open = false;
+function toggleMenu() {
+  open = !open;
+  ham.classList.toggle('open', open);
+  menu.classList.toggle('open', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+}
+function closeMenu() {
+  open = false;
+  ham.classList.remove('open');
+  menu.classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+/* Custom cursor — desktop only */
+if (window.matchMedia('(pointer: fine)').matches) {
+  const c = document.getElementById('cursor');
+  const l = document.getElementById('cursor-label');
+  document.addEventListener('mousemove', e => {
+    c.style.left = e.clientX + 'px'; c.style.top = e.clientY + 'px';
+    l.style.left = e.clientX + 'px'; l.style.top = e.clientY + 'px';
+  });
+  document.querySelectorAll('[data-hover="view"]').forEach(el => {
+    el.addEventListener('mouseenter', () => { c.classList.add('expanded'); l.classList.add('visible'); });
+    el.addEventListener('mouseleave', () => { c.classList.remove('expanded'); l.classList.remove('visible'); });
+  });
+  document.querySelectorAll('a, button').forEach(el => {
+    el.addEventListener('mouseenter', () => { if (!el.closest('[data-hover]')) c.style.transform = 'translate(-50%,-50%) scale(1.5)'; });
+    el.addEventListener('mouseleave', () => { c.style.transform = 'translate(-50%,-50%) scale(1)'; });
+  });
+}
+
+/* Scroll reveal */
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in-view'); io.unobserve(e.target); } });
+}, { threshold: 0.08 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+</script>
+</body>
+</html>
